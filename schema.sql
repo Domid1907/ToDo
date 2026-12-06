@@ -19,3 +19,8 @@ alter table public.items enable row level security;
 drop policy if exists "eigene Daten" on public.items;
 create policy "eigene Daten" on public.items for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Zugriffsrechte für angemeldete Nutzer (neuere Projekte vergeben sie nicht automatisch)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.items to authenticated;
+notify pgrst, 'reload schema';
