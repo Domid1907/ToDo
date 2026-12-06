@@ -87,20 +87,16 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
 .st.s-erledigt{background:light-dark(#e6f4ea,#173222);color:var(--grn)}
 .wkh{display:flex;align-items:center;gap:6px;margin:2px 0 8px}
 .wkt{flex:1;text-align:center}.wkt b{display:block;font-size:18px}.wkt span{font-size:13px;color:var(--mu)}
-.bl{margin-top:14px;background:var(--sf);border-radius:14px;padding:8px}
+.bl{position:sticky;top:var(--hh,56px);z-index:3;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--ln)}
 .bl h3,.dy h3{font-size:14px;margin:2px 4px 6px;font-weight:600}
 .bl h3 span,.dy h3 span{color:var(--mu);font-weight:400}
-.bli{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;min-height:48px}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.dy{background:var(--sf);border-radius:10px;padding:6px 3px 8px;min-height:180px}
+.bli{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;min-height:48px}
+.bli .wi{flex:0 0 auto;max-width:230px}
+.days{display:grid;gap:10px;margin-top:12px}
+.dy{background:var(--sf);border-radius:14px;padding:8px 8px 10px}
 .dy.today{box-shadow:inset 0 0 0 2px var(--ac)}
 .dy.today h3{color:var(--ac)}
-.dy h3{font-size:13px;margin:0 2px 6px;text-align:center;line-height:1.25}.dy h3 span{display:block;font-size:12px}
-.dyi{display:grid;gap:4px;min-height:140px;align-content:start}
-.dy .wi{padding:0;border-radius:7px}.dy .wi .cb,.dy .wi .meta{display:none}
-.dy .wi .bd{padding:4px 3px;min-height:34px}.dy .wi .tt{font-size:12px;line-height:1.2;hyphens:auto}
-@media(max-width:600px){main.wide{padding-left:5px;padding-right:5px}.days{gap:3px}}
-.dy .wi.done .tt{text-decoration:line-through}
+.dyi{display:grid;gap:6px;min-height:40px}
 .wi{display:flex;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding-right:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .wi .bd{padding:6px 0;min-height:40px}
 .wi .cb{width:40px;height:40px}
@@ -143,10 +139,13 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
  nav.tabs button{height:76px}
  main{padding-bottom:40px}
  #toast{bottom:24px}
- .days{gap:8px}.dy{padding:8px 6px 10px;min-height:280px}.dyi{min-height:230px;gap:6px}
- .dy h3{font-size:14px}.dy .wi .tt{font-size:14px}
+ .wk{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}
+ .bl{border:0;background:var(--sf);border-radius:14px;padding:8px;max-height:calc(100vh - var(--hh,56px) - 20px);overflow:auto}
+ .bli{display:grid;overflow:visible}.bli .wi{max-width:none}
+ .days{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:0}
+ .dy{min-height:240px}.dyi{min-height:190px;align-content:start}
 }
-@media(min-width:1200px){.dy .wi .cb{display:grid;width:30px;height:36px}.dy .wi .ck{width:18px;height:18px}.dy .wi .tt{font-size:15px}.dy .wi .bd{padding-left:0}}
+@media(min-width:1200px){.days{grid-template-columns:repeat(7,minmax(0,1fr))}.dy .wi .cb{width:32px}.dy .wi .ck{width:18px;height:18px}.dy .wi .tt{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.panel{animation:none}.dh svg{transition:none}}
 </style>
 </head>
@@ -331,8 +330,9 @@ function vWeek(){
  const items=[...live('task'),...live('sub').filter(s=>S.items[s.p]&&!S.items[s.p].del)];
  const back=items.filter(x=>!x.done&&!x.day).sort((a,b)=>b.c-a.c);
  return `<div class="wkh"><button class="ib" data-act="wk" data-v="-1" aria-label="Vorige Woche">${I.l}</button><div class="wkt"><b>KW ${kw(m)}</b><span>${dm(m)} bis ${dm(addD(m,6))}${m.getFullYear()}</span></div><button class="ib" data-act="wk" data-v="1" aria-label="Nächste Woche">${I.r}</button>${U.wk?'<button class="chip" data-act="wk" data-v="0">Heute</button>':''}</div>
- <div class="wk"> <div class="days">${days.map((d,i)=>{const its=items.filter(x=>x.day===d).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.c-b.c);
- return `<section class="dy${d===today()?' today':''}" data-day="${d}"><h3>${WD[i]}<span>${dm(pd(d))}</span></h3><div class="dyi">${its.map(wi).join('')}</div></section>`}).join('')}</div><section class="bl" data-day=""><h3>Nicht eingeplant <span>${back.length}</span></h3><div class="bli">${back.map(wi).join('')||'<p class="hint">Alles eingeplant.</p>'}</div></section></div>
+ <div class="wk"><section class="bl" data-day=""><h3>Nicht eingeplant <span>${back.length}</span></h3><div class="bli">${back.map(wi).join('')||'<p class="hint">Alles eingeplant.</p>'}</div></section>
+ <div class="days">${days.map((d,i)=>{const its=items.filter(x=>x.day===d).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.c-b.c);
+ return `<section class="dy${d===today()?' today':''}" data-day="${d}"><h3>${WD[i]} <span>${dm(pd(d))}</span></h3><div class="dyi">${its.map(wi).join('')}</div></section>`}).join('')}</div></div>
  <p class="hint">Gedrückt halten und ziehen, um eine Aufgabe einzuplanen. Antippen öffnet Tagesauswahl und Abhaken.</p>`}
 
 function render(){
@@ -481,7 +481,7 @@ function dStart(el,x,y){const r=el.getBoundingClientRect();const g=el.cloneNode(
 function dMove(x,y){drag.x=x;drag.y=y;drag.g.style.transform=`translate(${x-drag.dx}px,${y-drag.dy}px)`;const h=document.elementFromPoint(x,y);const t=h&&h.closest('[data-day]');if(t!==drag.over){if(drag.over)drag.over.classList.remove('over');if(t)t.classList.add('over');drag.over=t}}
 function auto(){
  if(!drag)return;const bl=$('.bl');
- const top=$('header.top').offsetHeight+50;
+ const top=(innerWidth<900&&bl?bl.getBoundingClientRect().bottom:$('header.top').offsetHeight)+50;
  const bot=innerHeight-(innerWidth>=900?40:110);let v=0;
  if(drag.y<top)v=-Math.min(18,Math.ceil((top-drag.y)/5));else if(drag.y>bot)v=Math.min(18,Math.ceil((drag.y-bot)/5));
  if(v){scrollBy(0,v);dMove(drag.x,drag.y)}raf=requestAnimationFrame(auto)}
