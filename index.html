@@ -41,7 +41,7 @@ h1{font-size:24px;line-height:1.1;margin:0;flex:1;font-weight:600}
 .sync.ok i{background:var(--grn)}.sync.saving i,.sync.connect i{background:var(--ac)}.sync.offline i{background:var(--amb)}.sync.error i{background:var(--red)}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mu)}
 .ib:hover{background:var(--sf)}
-main{max-width:760px;margin:0 auto;padding:0 12px calc(96px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:0 auto;padding:0 12px calc(160px + env(safe-area-inset-bottom))}
 main.wide{max-width:1500px}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mu)}
@@ -129,7 +129,10 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
 .pkg button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 .pkg button.td{border-color:var(--ac)}
 .note{font-size:14px;color:var(--mu);margin:6px 0}
-#toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:0 6px 0 16px;display:none;align-items:center;gap:8px;min-height:48px;font-size:15px;max-width:calc(100vw - 24px)}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:7;width:58px;height:58px;border-radius:18px;background:var(--ac);color:var(--onac);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.fab svg{width:28px;height:28px}
+.nf input[name=t]{font-size:18px}.nf .row2{display:flex;gap:8px;align-items:end;margin-top:12px}.nf .row2 label{flex:1;font-size:13px;color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:0 6px 0 16px;display:none;align-items:center;gap:8px;min-height:48px;font-size:15px;max-width:calc(100vw - 24px)}
 #toast.open{display:flex}
 #toast button{color:light-dark(#8ab4f8,#1a73e8);font-weight:600;height:44px;padding:0 10px}
 @media(min-width:700px){.ov{align-items:center}.panel{border-radius:20px}}
@@ -139,6 +142,7 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
  nav.tabs button{height:76px}
  main{padding-bottom:40px}
  #toast{bottom:24px}
+ .fab{bottom:28px;right:28px}
  .wk{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}
  .bl{border:0;background:var(--sf);border-radius:14px;padding:8px;max-height:calc(100vh - var(--hh,56px) - 20px);overflow:auto}
  .bli{display:grid;overflow:visible}.bli .wi{max-width:none}
@@ -153,6 +157,7 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
 <header class="top"><h1 id="ttl">Aufgaben</h1><button class="sync" id="sync" data-act="settings"><i></i><span>Lokal</span></button><button class="ib" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></header>
 <main id="m"></main>
 <nav class="tabs" id="tabs"></nav>
+<button class="fab" data-act="new" aria-label="Neu hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="sh"><div class="panel" id="shp" role="dialog" aria-modal="true"></div></div>
 <div class="ov" id="pk"><div class="panel" id="pkp" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"><span></span><button>Rückgängig</button></div>
@@ -296,7 +301,6 @@ function vTasks(){
  const open=ts.filter(t=>!t.done).sort((a,b)=>b.c-a.c),done=ts.filter(t=>t.done).sort((a,b)=>(b.da||0)-(a.da||0));
  return `<div class="chips">${lists.map(l=>{const n=all.filter(t=>t.l===l.id&&!t.done).length;return `<button class="chip${l.id===U.list?' on':''}" data-act="list" data-v="${esc(l.id)}">${esc(l.name)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}<button class="chip dash" data-act="newlist">+ Liste</button></div>
  <div class="lh"><h2>${esc(L.name)}</h2><button class="ib" data-act="editlist" aria-label="Liste bearbeiten">${I.dots}</button></div>
- ${addForm('task','Aufgabe hinzufügen')}
  <div class="rows">${open.map(rowTask).join('')||empty('Nichts offen. Oben eintippen und Enter drücken.')}</div>
  ${doneBlock('t-'+U.list,done.map(rowTask))}`}
 function pCard(p){
@@ -311,7 +315,7 @@ function vProj(){
  let body;
  if(U.pf==='alle'){const o=ps.filter(p=>p.s!=='erledigt');body=(o.map(pCard).join('')||empty('Noch keine offenen Projekte. Leg oben eins an.'))+doneBlock('p',ps.filter(p=>p.s==='erledigt').map(pCard))}
  else body=ps.filter(p=>p.s===U.pf).map(pCard).join('')||empty('Keine Projekte mit diesem Status.');
- return addForm('project','Projekt hinzufügen')+chips+body}
+ return chips+body}
 function rowGoal(g){
  const m=[];
  if(g.d){const n=dayDiff(g.d);m.push(`<span class="${!g.done&&n<0?'late':''}">bis ${dm(pd(g.d))}${pd(g.d).getFullYear()} · ${g.done?'erreicht':n<0?'überfällig':n===0?'heute':'noch '+n+(n===1?' Tag':' Tage')}</span>`)}
@@ -320,8 +324,7 @@ function vGoals(){
  const gs=live('goal');
  const open=gs.filter(g=>!g.done).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||b.c-a.c);
  const done=gs.filter(g=>g.done).sort((a,b)=>(b.da||0)-(a.da||0));
- return addForm('goal','Ziel hinzufügen','<input type="date" name="d" aria-label="Zieldatum">')+
- `<div class="rows">${open.map(rowGoal).join('')||empty('Noch keine Ziele. Titel und Zieldatum eintragen.')}</div>`+doneBlock('g',done.map(rowGoal),'Erreicht')}
+ return  `<div class="rows">${open.map(rowGoal).join('')||empty('Noch keine Ziele. Titel und Zieldatum eintragen.')}</div>`+doneBlock('g',done.map(rowGoal),'Erreicht')}
 function wi(x){
  const lab=x.t==='sub'?(S.items[x.p]||{}).title:(x.l!=='inbox'?(S.items[x.l]||{}).name:'');
  return `<div class="wi${x.done?' done':''}" data-id="${esc(x.id)}" data-drag>${cbx}<button class="bd" data-act="pick"><span class="tt">${esc(x.title)}</span>${lab?`<span class="meta">${esc(lab)}</span>`:''}</button></div>`}
@@ -373,6 +376,13 @@ function renderSheet(){
   <div class="lbl">Notiz</div><textarea data-f="note" rows="4" placeholder="Stand, Gedanken, nächste Schritte">${esc(it.note||'')}</textarea>
   <div class="lbl">Unteraufgaben</div><div>${subs.map(s=>`<div class="sub${s.done?' done':''}" data-sid="${esc(s.id)}"><button class="cb" data-act="stog" aria-label="Erledigt umschalten"><span class="ck">${I.chk}</span></button><input class="sti" value="${esc(s.title)}" aria-label="Unteraufgabe"><button class="dch${s.day?' set':''}" data-act="spick">${s.day?dlab(s.day):'Tag'}</button><button class="ib" data-act="sdel" aria-label="Unteraufgabe löschen">${I.x}</button></div>`).join('')}</div>
   ${addForm('sub','Unteraufgabe hinzufügen')}${foot('Projekt löschen')}`}
+ else if(SH.kind==='new'){
+  const k={projekte:'project',ziele:'goal'}[U.tab]||'task';
+  const ph={task:'Neue Aufgabe',project:'Neues Projekt',goal:'Neues Ziel'}[k];
+  const ln=k==='task'&&U.tab!=='woche'&&S.items[U.list]?S.items[U.list].name:'';
+  h=`<form class="nf" data-form="${k}"><input name="t" placeholder="${ph}" autocomplete="off" maxlength="300" enterkeyhint="done" data-autofocus aria-label="${ph}">
+  <div class="row2">${k==='goal'?'<label>Zieldatum<input type="date" name="d"></label>':k==='task'?'<label>Fällig (optional)<input type="date" name="due"></label>':'<span style="flex:1"></span>'}<button class="btn pri">Speichern</button></div>
+  ${ln?`<p class="note">In Liste: ${esc(ln)}</p>`:''}</form>`}
  else if(SH.kind==='list'){
   const ed=it&&it.t==='list';
   h=`<h2>${ed?'Liste bearbeiten':'Neue Liste'}</h2><form data-form="list"><input name="t" value="${ed?esc(it.name):''}" placeholder="Name der Liste" maxlength="60" autocomplete="off" data-autofocus aria-label="Name der Liste">
@@ -430,6 +440,7 @@ document.addEventListener('click',e=>{
  case'wk':U.wk=v==='0'?0:U.wk+Number(v);render();break;
  case'pick':if(it)openPicker(it.id);break;
  case'settings':openSheet('settings',null);break;
+ case'new':openSheet('new',null);break;
  case'close':closeSheet();break;
  case'setf':{const x=S.items[SH.id];if(x){x[a.dataset.f]=a.dataset.f==='pr'?Number(v):v;put(x);renderSheet()}break}
  case'stog':if(sub){toggle(sub);renderSheet()}break;
@@ -458,9 +469,10 @@ document.addEventListener('submit',e=>{
  if(k==='list'){const it=S.items[SH.id];if(it&&it.t==='list'){it.name=t;put(it)}else{const id=rid();put({id,t:'list',name:t,c});U.list=id;LS.set('todo.list',id);U.tab='aufgaben'}closeSheet();return}
  if(k==='sub'){put({id:rid(),t:'sub',p:SH.id,title:t,done:false,day:'',c},1);renderSheet();const i=$('#shp form[data-form=sub] input');if(i)i.focus();return}
  const base={id:rid(),title:t,done:false,c};
- if(k==='task')Object.assign(base,{t:'task',l:U.list,due:'',pr:0,day:''});
+ if(k==='task')Object.assign(base,{t:'task',l:U.tab==='woche'?'inbox':U.list,due:f.elements.due?f.elements.due.value:'',pr:0,day:''});
  if(k==='project')Object.assign(base,{t:'project',s:'offen',note:''});
  if(k==='goal')Object.assign(base,{t:'goal',d:f.elements.d?f.elements.d.value:''});
+ if(f.closest('#shp')){put(base,1);closeSheet();return}
  refocus={k,n:'t',v:''};put(base)});
 document.addEventListener('change',e=>{
  const el=e.target;
