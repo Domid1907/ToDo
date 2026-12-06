@@ -104,6 +104,7 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
 .over{outline:2px dashed var(--ac);outline-offset:-2px;background:var(--acs)!important}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.28);margin:0}
 .lift{opacity:.3}
+.sortable .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ov{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.38);align-items:flex-end;justify-content:center}
 .ov.open{display:flex}#pk{z-index:30}
 .panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
@@ -287,21 +288,22 @@ const cbx='<button class="cb" data-act="toggle" aria-label="Erledigt umschalten"
 function doneBlock(k,rows,label='Erledigt'){
  if(!rows.length)return'';const op=U.sd[k]!==false;
  return `<button class="dh${op?'':' cl'}" data-act="donetog" data-k="${esc(k)}">${I.chev}${label} (${rows.length})</button>${op?'<div class="rows">'+rows.join('')+'</div>':''}`}
+const ok=t=>t.o!=null?t.o:-t.c;
 function rowTask(t){
  const m=[];
  if(t.pr)m.push(`<span><span class="pd p${t.pr}"></span>${PR[t.pr]}</span>`);
  if(t.due)m.push(`<span class="${!t.done&&t.due<today()?'late':''}">Fällig ${dlab(t.due)}</span>`);
  if(t.day)m.push(`<span>Geplant ${dlab(t.day)}</span>`);
- return `<div class="row${t.done?' done':''}" data-id="${esc(t.id)}">${cbx}<button class="bd" data-act="edit"><span class="tt">${esc(t.title)}</span>${m.length?`<span class="meta">${m.join('')}</span>`:''}</button></div>`}
+ return `<div class="row${t.done?' done':''}" data-id="${esc(t.id)}"${t.done?'':' data-drag'}>${cbx}<button class="bd" data-act="edit"><span class="tt">${esc(t.title)}</span>${m.length?`<span class="meta">${m.join('')}</span>`:''}</button></div>`}
 function vTasks(){
  const lists=live('list').sort((a,b)=>(a.c||0)-(b.c||0));
  if(!lists.some(l=>l.id===U.list))U.list='inbox';
  const L=S.items[U.list]||{name:'Aufgaben'},all=live('task');
  const ts=all.filter(t=>t.l===U.list);
- const open=ts.filter(t=>!t.done).sort((a,b)=>b.c-a.c),done=ts.filter(t=>t.done).sort((a,b)=>(b.da||0)-(a.da||0));
+ const open=ts.filter(t=>!t.done).sort((a,b)=>ok(a)-ok(b)),done=ts.filter(t=>t.done).sort((a,b)=>(b.da||0)-(a.da||0));
  return `<div class="chips">${lists.map(l=>{const n=all.filter(t=>t.l===l.id&&!t.done).length;return `<button class="chip${l.id===U.list?' on':''}" data-act="list" data-v="${esc(l.id)}">${esc(l.name)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}<button class="chip dash" data-act="newlist">+ Liste</button></div>
  <div class="lh"><h2>${esc(L.name)}</h2><button class="ib" data-act="editlist" aria-label="Liste bearbeiten">${I.dots}</button></div>
- <div class="rows">${open.map(rowTask).join('')||empty('Nichts offen. Oben eintippen und Enter drücken.')}</div>
+ <div class="rows sortable">${open.map(rowTask).join('')||empty('Nichts offen. Tippe unten rechts auf +.')}</div>
  ${doneBlock('t-'+U.list,done.map(rowTask))}`}
 function pCard(p){
  const subs=live('sub').filter(s=>s.p===p.id),dn=subs.filter(s=>s.done).length;
@@ -469,6 +471,7 @@ document.addEventListener('submit',e=>{
  if(k==='list'){const it=S.items[SH.id];if(it&&it.t==='list'){it.name=t;put(it)}else{const id=rid();put({id,t:'list',name:t,c});U.list=id;LS.set('todo.list',id);U.tab='aufgaben'}closeSheet();return}
  if(k==='sub'){put({id:rid(),t:'sub',p:SH.id,title:t,done:false,day:'',c},1);renderSheet();const i=$('#shp form[data-form=sub] input');if(i)i.focus();return}
  const base={id:rid(),title:t,done:false,c};
+ if(k==='task'){const lid=U.tab==='woche'?'inbox':U.list;base.o=Math.min(0,...live('task').filter(t=>t.l===lid&&!t.done).map(ok))-1}
  if(k==='task')Object.assign(base,{t:'task',l:U.tab==='woche'?'inbox':U.list,due:f.elements.due?f.elements.due.value:'',pr:0,day:''});
  if(k==='project')Object.assign(base,{t:'project',s:'offen',note:''});
  if(k==='goal')Object.assign(base,{t:'goal',d:f.elements.d?f.elements.d.value:''});
@@ -489,8 +492,10 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS[h]&&h!
 
 /* ---------- Drag and Drop (Maus und Touch) ---------- */
 let press=null,drag=null,raf=0;
-function dStart(el,x,y){const r=el.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';document.body.append(g);el.classList.add('lift');drag={id:el.dataset.id,el,g,dx:x-r.left,dy:y-r.top,x,y,over:null};try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}dMove(x,y);raf=requestAnimationFrame(auto)}
-function dMove(x,y){drag.x=x;drag.y=y;drag.g.style.transform=`translate(${x-drag.dx}px,${y-drag.dy}px)`;const h=document.elementFromPoint(x,y);const t=h&&h.closest('[data-day]');if(t!==drag.over){if(drag.over)drag.over.classList.remove('over');if(t)t.classList.add('over');drag.over=t}}
+function dStart(el,x,y){const r=el.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';document.body.append(g);el.classList.add('lift');drag={id:el.dataset.id,el,g,dx:x-r.left,dy:y-r.top,x,y,over:null,sort:el.parentElement.classList.contains('sortable')?el.parentElement:null};try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}dMove(x,y);raf=requestAnimationFrame(auto)}
+function dMove(x,y){drag.x=x;drag.y=y;drag.g.style.transform=`translate(${x-drag.dx}px,${y-drag.dy}px)`;
+ if(drag.sort){const c=drag.sort;let ref=null;for(const r of c.children){if(r===drag.el)continue;const b=r.getBoundingClientRect();if(y<b.top+b.height/2){ref=r;break}}if(ref!==drag.el.nextElementSibling||(!ref&&c.lastElementChild!==drag.el))c.insertBefore(drag.el,ref);return}
+ const h=document.elementFromPoint(x,y);const t=h&&h.closest('[data-day]');if(t!==drag.over){if(drag.over)drag.over.classList.remove('over');if(t)t.classList.add('over');drag.over=t}}
 function auto(){
  if(!drag)return;const bl=$('.bl');
  const top=(innerWidth<900&&bl?bl.getBoundingClientRect().bottom:$('header.top').offsetHeight)+50;
@@ -499,6 +504,7 @@ function auto(){
  if(v){scrollBy(0,v);dMove(drag.x,drag.y)}raf=requestAnimationFrame(auto)}
 function dEnd(){
  cancelAnimationFrame(raf);const d=drag;drag=null;d.g.remove();d.el.classList.remove('lift');
+ if(d.sort){let ch=false;[...d.sort.children].forEach((r,i)=>{const it=S.items[r.dataset.id];if(it&&it.o!==i){it.o=i;put(it,1);ch=true}});needRender=false;render();return}
  if(d.over){d.over.classList.remove('over');const it=S.items[d.id],v=d.over.dataset.day;if(it&&(it.day||'')!==v){it.day=v;put(it);return}}
  if(needRender){needRender=false}render()}
 document.addEventListener('touchstart',e=>{const el=e.target.closest('[data-drag]');if(!el||e.target.closest('.cb')||e.touches.length>1)return;const t=e.touches[0];press={el,x:t.clientX,y:t.clientY};press.tm=setTimeout(()=>{if(press){dStart(press.el,press.x,press.y);press=null}},300)},{passive:true});
