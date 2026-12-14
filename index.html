@@ -231,7 +231,7 @@ function delMany(arr,msg){
 const del=it=>delMany([it]);
 /* Wiederkehrende Aufgaben: Vorlage (task.rep) + eine Instanz (t:'inst', r=Vorlage) pro Tag */
 const insts=r=>live('inst').filter(x=>x.r===r);
-const dayItems=d=>[...live('task').filter(t=>t.l==='inbox'&&!t.rep&&t.day===d),...live('inst').filter(x=>x.day===d&&S.items[x.r]&&!S.items[x.r].del)].sort((a,b)=>(a.wo??1e9)-(b.wo??1e9)||(a.c||0)-(b.c||0));
+const dayItems=d=>[...live('task').filter(t=>t.l==='inbox'&&!t.rep&&t.day===d),...live('inst').filter(x=>x.day===d&&S.items[x.r]&&!S.items[x.r].del)].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.wo??1e9)-(b.wo??1e9)||(a.c||0)-(b.c||0));
 const endWo=d=>dayItems(d).reduce((m,x)=>Math.max(m,x.wo??-1),-1)+1;
 function addInst(r,d,wo){const n={id:rid(),t:'inst',r,day:d,done:false,c:Date.now(),wo:wo??endWo(d)};put(n,1);return n}
 
