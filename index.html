@@ -104,6 +104,13 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
 .over{outline:2px dashed var(--ac);outline-offset:-2px;background:var(--acs)!important}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.28);margin:0}
 .lift{opacity:.3}
+.ph{display:block;border:2px dashed var(--ac);background:var(--acs);border-radius:10px}
+.dhr{display:flex;align-items:center;gap:8px;margin-top:10px}.dhr .dh{margin-top:0;flex:1}
+.clr{height:36px;padding:0 12px;border-radius:18px;font-size:13px;color:var(--red);border:1px solid var(--ln);white-space:nowrap}
+.clr.sure{background:var(--red);color:var(--bg);border-color:var(--red)}
+.rp{display:inline-flex;align-items:center;gap:3px}.rp svg{width:14px;height:14px}
+.wi .rpi{width:40px;height:40px;display:grid;place-items:center;flex:none;color:var(--ac)}.wi .rpi svg{width:18px;height:18px}
+.chkl{display:flex!important;align-items:center;gap:8px;font-size:15px!important;color:var(--ink)!important;margin-top:12px}.chkl input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
 .sortable .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ov{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.38);align-items:flex-end;justify-content:center}
 .ov.open{display:flex}#pk{z-index:30}
@@ -151,7 +158,7 @@ nav.tabs button[aria-current=page] span.ico{background:var(--acs);color:var(--ac
  .days{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:0}
  .dy{min-height:240px}.dyi{min-height:190px;align-content:start}
 }
-@media(min-width:1200px){.days{grid-template-columns:repeat(7,minmax(0,1fr))}.dy .wi .cb{width:32px}.dy .wi .ck{width:18px;height:18px}.dy .wi .tt{font-size:15px}}
+@media(min-width:1200px){.days{grid-template-columns:repeat(7,minmax(0,1fr))}.dy .wi .cb,.dy .wi .rpi{width:32px}.dy .wi .ck{width:18px;height:18px}.dy .wi .tt{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.panel{animation:none}.dh svg{transition:none}}
 </style>
 </head>
@@ -187,7 +194,8 @@ const I={
  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
  chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
  l:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
- r:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'};
+ r:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+ rep:'<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>'};
 const TABS={aufgaben:['Aufgaben','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],projekte:['Projekte','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],ziele:['Ziele','<path d="M5 21V4h12l-2.5 4.5L17 13H5"/>'],woche:['Woche','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>']};
 const ST={arbeit:'In Arbeit',offen:'Offen',wartet:'Wartet',erledigt:'Erledigt'};
 const STO=['arbeit','offen','wartet','erledigt'];
@@ -202,20 +210,30 @@ function put(it,quiet){it.u=Date.now();S.items[it.id]=it;pending.add(it.id);save
 function clean(r,id){
  if(!r||typeof r!=='object')return null;
  let o;try{o=JSON.parse(JSON.stringify(r))}catch(e){return null}
- o.id=String(id);if(!['task','list','project','sub','goal'].includes(o.t))return null;
+ o.id=String(id);if(!['task','list','project','sub','goal','inst'].includes(o.t))return null;
  o.u=Number(o.u)||0;o.c=Number(o.c)||0;
  for(const f of['due','day','d'])if(o[f]&&!/^\d{4}-\d\d-\d\d$/.test(o[f]))o[f]='';
- for(const f of['title','name','note','l','p','from'])if(o[f]!=null)o[f]=String(o[f]);
+ if(o.wo!=null){o.wo=Number(o.wo);if(!isFinite(o.wo))delete o.wo}
+ if(o.rep!=null)o.rep=!!o.rep;
+ for(const f of['title','name','note','l','p','from','r'])if(o[f]!=null)o[f]=String(o[f]);
  if(o.t==='project'&&!ST[o.s])o.s='offen';
  o.pr=Math.max(0,Math.min(3,Number(o.pr)||0));
  return o}
-function del(it){
- const prev=[];const kill=x=>{prev.push(JSON.parse(JSON.stringify(x)));S.items[x.id]={id:x.id,t:x.t,del:1,u:Date.now()};pending.add(x.id)};
- kill(it);
- if(it.t==='project')live('sub').filter(s=>s.p===it.id).forEach(kill);
- if(it.t==='list')live('task').filter(s=>s.l===it.id).forEach(kill);
+function delMany(arr,msg){
+ const prev=[];
+ const kill=x=>{if(!x||x.del)return;prev.push(JSON.parse(JSON.stringify(x)));S.items[x.id]={id:x.id,t:x.t,del:1,u:Date.now()};pending.add(x.id);
+  if(x.t==='project')live('sub').filter(s=>s.p===x.id).forEach(kill);
+  if(x.t==='list')live('task').filter(s=>s.l===x.id).forEach(kill);
+  if(x.t==='task')live('inst').filter(s=>s.r===x.id).forEach(kill)};
+ arr.forEach(kill);
  saveLocal();sched();render();
- toast('Gelöscht',()=>{prev.forEach(p=>put(p,1));render();if(SH.kind)renderSheet()})}
+ toast(msg||'Gelöscht',()=>{prev.forEach(p=>put(p,1));render();if(SH.kind)renderSheet()})}
+const del=it=>delMany([it]);
+/* Wiederkehrende Aufgaben: Vorlage (task.rep) + eine Instanz (t:'inst', r=Vorlage) pro Tag */
+const insts=r=>live('inst').filter(x=>x.r===r);
+const dayItems=d=>[...live('task').filter(t=>t.l==='inbox'&&!t.rep&&t.day===d),...live('inst').filter(x=>x.day===d&&S.items[x.r]&&!S.items[x.r].del)].sort((a,b)=>(a.wo??1e9)-(b.wo??1e9)||(a.c||0)-(b.c||0));
+const endWo=d=>dayItems(d).reduce((m,x)=>Math.max(m,x.wo??-1),-1)+1;
+function addInst(r,d,wo){const n={id:rid(),t:'inst',r,day:d,done:false,c:Date.now(),wo:wo??endWo(d)};put(n,1);return n}
 
 /* ---------- Sync über Supabase (REST, ohne Bibliothek, offline-fest) ---------- */
 const SB=window.TODO_CONFIG||{url:'',key:''};
@@ -286,15 +304,17 @@ let refocus=null,needRender=false;
 const empty=t=>`<p class="empty">${t}</p>`;
 const addForm=(k,ph,extra='')=>`<form class="add" data-form="${k}"><input name="t" placeholder="${ph}" autocomplete="off" enterkeyhint="done" maxlength="300" aria-label="${ph}">${extra}<button class="go" aria-label="Hinzufügen">${I.plus}</button></form>`;
 const cbx='<button class="cb" data-act="toggle" aria-label="Erledigt umschalten"><span class="ck">'+I.chk+'</span></button>';
-function doneBlock(k,rows,label='Erledigt'){
+function doneBlock(k,rows,label='Erledigt',clr=false){
  if(!rows.length)return'';const op=U.sd[k]!==false;
- return `<button class="dh${op?'':' cl'}" data-act="donetog" data-k="${esc(k)}">${I.chev}${label} (${rows.length})</button>${op?'<div class="rows">'+rows.join('')+'</div>':''}`}
+ const h=`<button class="dh${op?'':' cl'}" data-act="donetog" data-k="${esc(k)}">${I.chev}${label} (${rows.length})</button>`;
+ return (clr?`<div class="dhr">${h}<button class="clr" data-act="clrdone">Erledigte löschen</button></div>`:h)+(op?'<div class="rows">'+rows.join('')+'</div>':'')}
 const ok=t=>t.o!=null?t.o:-t.c;
 function rowTask(t){
  const m=[];
  if(t.pr)m.push(`<span><span class="pd p${t.pr}"></span>${PR[t.pr]}</span>`);
  if(t.due)m.push(`<span class="${!t.done&&t.due<today()?'late':''}">Fällig ${dlab(t.due)}</span>`);
- if(t.day&&t.l==='inbox')m.push(`<span>Geplant ${dlab(t.day)}</span>`);
+ if(t.rep){const n=insts(t.id).filter(x=>!x.done&&x.day>=today()).length;m.push(`<span class="rp">${I.rep}Wiederkehrend${n?' · '+n+(n===1?' Tag':' Tage')+' geplant':''}</span>`)}
+ else if(t.day&&t.l==='inbox')m.push(`<span>Geplant ${dlab(t.day)}</span>`);
  return `<div class="row${t.done?' done':''}" data-id="${esc(t.id)}"${t.done?'':' data-drag'}>${cbx}<button class="bd" data-act="edit"><span class="tt">${esc(t.title)}</span>${m.length?`<span class="meta">${m.join('')}</span>`:''}</button></div>`}
 function vTasks(){
  const lists=live('list').sort((a,b)=>(a.c||0)-(b.c||0));
@@ -305,7 +325,7 @@ function vTasks(){
  return `<div class="chips">${lists.map(l=>{const n=all.filter(t=>t.l===l.id&&!t.done).length;return `<button class="chip${l.id===U.list?' on':''}" data-act="list" data-v="${esc(l.id)}">${esc(l.name)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}<button class="chip dash" data-act="newlist">+ Liste</button></div>
  <div class="lh"><h2>${esc(L.name)}</h2><button class="ib" data-act="editlist" aria-label="Liste bearbeiten">${I.dots}</button></div>
  <div class="rows sortable">${open.map(rowTask).join('')||empty('Nichts offen. Tippe unten rechts auf +.')}</div>
- ${doneBlock('t-'+U.list,done.map(rowTask))}`}
+ ${doneBlock('t-'+U.list,done.map(rowTask),'Erledigt',true)}`}
 function pCard(p){
  const subs=live('sub').filter(s=>s.p===p.id),dn=subs.filter(s=>s.done).length;
  const m=[];if(subs.length)m.push(dn+' von '+subs.length+' Unteraufgaben');
@@ -329,17 +349,19 @@ function vGoals(){
  const done=gs.filter(g=>g.done).sort((a,b)=>(b.da||0)-(a.da||0));
  return  `<div class="rows">${open.map(rowGoal).join('')||empty('Noch keine Ziele. Titel und Zieldatum eintragen.')}</div>`+doneBlock('g',done.map(rowGoal),'Erreicht')}
 function wi(x){
- const pj=x.from&&S.items[x.from]&&S.items[S.items[x.from].p],lab=pj&&!pj.del?pj.title:'';
- return `<div class="wi${x.done?' done':''}" data-id="${esc(x.id)}" data-drag>${cbx}<button class="bd" data-act="pick"><span class="tt">${esc(x.title)}</span>${lab?`<span class="meta">${esc(lab)}</span>`:''}</button></div>`}
+ const src=x.t==='inst'?S.items[x.r]:x,tpl=x.t==='task'&&x.rep;
+ const pj=src.from&&S.items[src.from]&&S.items[S.items[src.from].p],lab=pj&&!pj.del?esc(pj.title):'';
+ const m=tpl?'Wiederkehrend, in Tage ziehen':x.t==='inst'?`<span class="rp">${I.rep}${lab}</span>`:lab;
+ return `<div class="wi${x.done?' done':''}" data-id="${esc(x.id)}" data-drag${tpl?' data-tpl':''}>${tpl?`<span class="rpi" aria-hidden="true">${I.rep}</span>`:cbx}<button class="bd" data-act="pick"><span class="tt">${esc(src.title)}</span>${m?`<span class="meta">${m}</span>`:''}</button></div>`}
 function vWeek(){
  const m=addD(mon(new Date()),U.wk*7),days=[0,1,2,3,4,5,6].map(i=>ymd(addD(m,i)));
  const items=live('task').filter(t=>t.l==='inbox');
- const back=items.filter(x=>!x.done&&!x.day).sort((a,b)=>b.c-a.c);
+ const back=items.filter(x=>!x.done&&(x.rep||!x.day)).sort((a,b)=>(b.rep?1:0)-(a.rep?1:0)||b.c-a.c);
  return `<div class="wkh"><button class="ib" data-act="wk" data-v="-1" aria-label="Vorige Woche">${I.l}</button><div class="wkt"><b>KW ${kw(m)}</b><span>${dm(m)} bis ${dm(addD(m,6))}${m.getFullYear()}</span></div><button class="ib" data-act="wk" data-v="1" aria-label="Nächste Woche">${I.r}</button>${U.wk?'<button class="chip" data-act="wk" data-v="0">Heute</button>':''}</div>
  <div class="wk"><section class="bl" data-day=""><h3>Nicht eingeplant <span>${back.length}</span></h3><div class="bli">${back.map(wi).join('')||'<p class="hint">Alles eingeplant.</p>'}</div></section>
- <div class="days">${days.map((d,i)=>{const its=items.filter(x=>x.day===d).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.c-b.c);
+ <div class="days">${days.map((d,i)=>{const its=dayItems(d);
  return `<section class="dy${d===today()?' today':''}" data-day="${d}"><h3>${WD[i]} <span>${dm(pd(d))}</span></h3><div class="dyi">${its.map(wi).join('')}</div></section>`}).join('')}</div></div>
- <p class="hint">Gedrückt halten und ziehen, um eine Aufgabe einzuplanen. Antippen öffnet Tagesauswahl und Abhaken.</p>`}
+ <p class="hint">Gedrückt halten und ziehen, um eine Aufgabe einzuplanen oder innerhalb eines Tages zu verschieben. Wiederkehrende Aufgaben bleiben links stehen und lassen sich in beliebig viele Tage ziehen. Antippen öffnet Tagesauswahl und Abhaken.</p>`}
 
 function render(){
  if(drag){needRender=true;return}
@@ -368,7 +390,7 @@ function renderSheet(){
   <div class="lbl">Liste</div><select data-f="l">${live('list').sort((a,b)=>a.c-b.c).map(l=>`<option value="${esc(l.id)}"${l.id===it.l?' selected':''}>${esc(l.name)}</option>`).join('')}</select>
   <div class="lbl">Fällig am</div><input type="date" data-f="due" value="${esc(it.due||'')}">
   <div class="lbl">Priorität</div>${seg('pr',PR.map((l,i)=>[i,l]),it.pr||0)}
-  ${it.l==='inbox'?`<div class="lbl">Im Wochenplaner am</div><button class="dch${it.day?' set':''}" data-act="spick" data-sid="${esc(it.id)}">${it.day?dlab(it.day):'Tag wählen'}</button>`:'<p class="note">Im Wochenplan erscheinen nur Aufgaben aus der Liste „Aufgaben“.</p>'}${foot('Löschen')}`}
+  ${it.l==='inbox'?`<div class="lbl">Wiederkehrend</div>${seg('rep',[[0,'Nein'],[1,'Ja']],it.rep?1:0)}`+(it.rep?(()=>{const n=insts(it.id).filter(x=>x.day>=today()).length;return `<div class="lbl">Im Wochenplaner</div><button class="dch${n?' set':''}" data-act="spick" data-sid="${esc(it.id)}">${n?n+(n===1?' Tag':' Tage')+' geplant':'Tage wählen'}</button>`})():`<div class="lbl">Im Wochenplaner am</div><button class="dch${it.day?' set':''}" data-act="spick" data-sid="${esc(it.id)}">${it.day?dlab(it.day):'Tag wählen'}</button>`):'<p class="note">Im Wochenplan erscheinen nur Aufgaben aus der Liste „Aufgaben“.</p>'}${foot('Löschen')}`}
  else if(SH.kind==='goal'&&it){
   h=`<input class="ti" data-f="title" value="${esc(it.title)}" aria-label="Titel">
   <div class="lbl">Zieldatum</div><input type="date" data-f="d" value="${esc(it.d||'')}">${foot('Löschen')}`}
@@ -385,6 +407,7 @@ function renderSheet(){
   const ln=k==='task'&&U.tab!=='woche'&&S.items[U.list]?S.items[U.list].name:'';
   h=`<form class="nf" data-form="${k}"><input name="t" placeholder="${ph}" autocomplete="off" maxlength="300" enterkeyhint="done" data-autofocus aria-label="${ph}">
   <div class="row2">${k==='goal'?'<label>Zieldatum<input type="date" name="d"></label>':k==='task'?'<label>Fällig (optional)<input type="date" name="due"></label>':'<span style="flex:1"></span>'}<button class="btn pri">Speichern</button></div>
+  ${k==='task'&&(U.tab==='woche'||U.list==='inbox')?'<label class="chkl"><input type="checkbox" name="rep"> Wiederkehrend (in mehrere Tage ziehbar)</label>':''}
   ${ln?`<p class="note">In Liste: ${esc(ln)}</p>`:''}</form>`}
  else if(SH.kind==='list'){
   const ed=it&&it.t==='list';
@@ -406,10 +429,15 @@ function renderSheet(){
 
 /* ---------- Tagesauswahl ---------- */
 const PK={id:null,off:0};
-function openPicker(id){const it=S.items[id];if(!it)return;PK.id=id;PK.off=it.day?Math.round((mon(pd(it.day))-mon(new Date()))/6048e5):(U.tab==='woche'?U.wk:0);renderPicker();$('#pk').classList.add('open')}
+function openPicker(id){const it=S.items[id];if(!it)return;PK.id=id;PK.off=it.day&&!it.rep?Math.round((mon(pd(it.day))-mon(new Date()))/6048e5):(U.tab==='woche'?U.wk:0);renderPicker();$('#pk').classList.add('open')}
 function renderPicker(){
  const it=S.items[PK.id],m=addD(mon(new Date()),PK.off*7);
- $('#pkp').innerHTML=`<h2 style="overflow-wrap:anywhere">${esc(it.title)}</h2><div class="wkh"><button class="ib" data-act="pkw" data-v="-1" aria-label="Vorige Woche">${I.l}</button><div class="wkt"><b>KW ${kw(m)}</b><span>${dm(m)} bis ${dm(addD(m,6))}</span></div><button class="ib" data-act="pkw" data-v="1" aria-label="Nächste Woche">${I.r}</button></div>
+ const src=it.t==='inst'?S.items[it.r]||{}:it,wk=`<button class="ib" data-act="pkw" data-v="-1" aria-label="Vorige Woche">${I.l}</button><div class="wkt"><b>KW ${kw(m)}</b><span>${dm(m)} bis ${dm(addD(m,6))}</span></div><button class="ib" data-act="pkw" data-v="1" aria-label="Nächste Woche">${I.r}</button>`;
+ if(it.t==='task'&&it.rep){const has=new Set(insts(it.id).map(x=>x.day));
+  $('#pkp').innerHTML=`<h2 style="overflow-wrap:anywhere">${esc(it.title)}</h2><p class="note">Tage antippen, an denen die Aufgabe ansteht. Erneut antippen entfernt sie wieder.</p><div class="wkh">${wk}</div>
+  <div class="pkg">${[0,1,2,3,4,5,6].map(i=>{const d=ymd(addD(m,i));return `<button data-act="pkv" data-v="${d}" class="${has.has(d)?'on':''}${d===today()?' td':''}" aria-pressed="${has.has(d)}">${WD[i]} ${dm(addD(m,i))}</button>`}).join('')}</div>
+  <div class="shf"><span></span><button class="btn pri" data-act="pkclose">Fertig</button></div>`;return}
+ $('#pkp').innerHTML=`<h2 style="overflow-wrap:anywhere">${esc(src.title)}</h2><div class="wkh"><button class="ib" data-act="pkw" data-v="-1" aria-label="Vorige Woche">${I.l}</button><div class="wkt"><b>KW ${kw(m)}</b><span>${dm(m)} bis ${dm(addD(m,6))}</span></div><button class="ib" data-act="pkw" data-v="1" aria-label="Nächste Woche">${I.r}</button></div>
  <div class="pkg">${[0,1,2,3,4,5,6].map(i=>{const d=ymd(addD(m,i));return `<button data-act="pkv" data-v="${d}" class="${it.day===d?'on':''}${d===today()?' td':''}">${WD[i]} ${dm(addD(m,i))}</button>`}).join('')}<button data-act="pkv" data-v="" class="${it.day?'':'on'}">Nicht eingeplant</button></div>
  <div class="shf"><button class="btn" data-act="pkdone">${it.done?'Wieder öffnen':'Erledigt'}</button><button class="btn" data-act="pkclose">Abbrechen</button></div>`}
 const closePicker=()=>$('#pk').classList.remove('open');
@@ -445,7 +473,15 @@ document.addEventListener('click',e=>{
  case'settings':openSheet('settings',null);break;
  case'new':openSheet('new',null);break;
  case'close':closeSheet();break;
- case'setf':{const x=S.items[SH.id];if(x){x[a.dataset.f]=a.dataset.f==='pr'?Number(v):v;put(x);renderSheet()}break}
+ case'setf':{const x=S.items[SH.id];if(!x)break;const f=a.dataset.f;
+  if(f==='rep'){const on=v==='1';if(!!x.rep===on)break;x.rep=on;
+   if(on&&x.day){if(!insts(x.id).some(i=>i.day===x.day))addInst(x.id,x.day,x.wo);x.day='';delete x.wo}
+   else if(!on){const f2=insts(x.id).filter(i=>i.day>=today()).sort((p,q)=>p.day.localeCompare(q.day))[0];if(f2){x.day=f2.day;x.wo=f2.wo}delMany(insts(x.id),'Als einmalige Aufgabe gespeichert')}
+   put(x);renderSheet();break}
+  x[f]=f==='pr'?Number(v):v;put(x);renderSheet();break}
+ case'clrdone':{const ds=live('task').filter(t=>t.l===U.list&&t.done);if(!ds.length)break;
+  if(!a.classList.contains('sure')){a.classList.add('sure');a.textContent=`Alle ${ds.length} löschen?`;setTimeout(()=>{if(a.isConnected){a.classList.remove('sure');a.textContent='Erledigte löschen'}},3500);break}
+  delMany(ds,ds.length+(ds.length===1?' Aufgabe':' Aufgaben')+' gelöscht');break}
  case'stog':if(sub){toggle(sub);renderSheet()}break;
  case'spick':if(sub)openPicker(sub.id);break;
  case'scopy':if(sub){const c=Date.now();put({id:rid(),t:'task',l:'inbox',title:sub.title,done:false,c,o:Math.min(0,...live('task').filter(t=>t.l==='inbox'&&!t.done).map(ok))-1,due:'',pr:0,day:sub.day||'',from:sub.id});renderSheet();toast('Zur Aufgabenliste hinzugefügt')}break;
@@ -460,7 +496,10 @@ document.addEventListener('click',e=>{
   let n=0;for(const k in src){const r=clean(src[k],k);if(!r)continue;const l=S.items[k];if(!l||r.u>(l.u||0)){S.items[k]=r;pending.add(k);n++}}
   saveLocal();sched();render();renderSheet();toast(n+' Einträge übernommen');break}
  case'pkw':PK.off+=Number(v);renderPicker();break;
- case'pkv':{const x=S.items[PK.id];if(x&&(x.day||'')!==v){x.day=v;put(x)}closePicker();if(SH.kind)renderSheet();break}
+ case'pkv':{const x=S.items[PK.id];if(!x)break;
+  if(x.t==='task'&&x.rep){const ex=insts(x.id).find(i=>i.day===v);if(ex){S.items[ex.id]={id:ex.id,t:'inst',del:1,u:0};put(S.items[ex.id],1)}else addInst(x.id,v);render();renderPicker();if(SH.kind)renderSheet();break}
+  if(x.t==='inst'){if(!v){closePicker();del(x);break}if(x.day!==v){if(insts(x.r).some(i=>i.day===v)){toast('An diesem Tag schon eingeplant');break}x.day=v;x.wo=endWo(v);put(x)}closePicker();break}
+  if((x.day||'')!==v){x.day=v;if(v)x.wo=endWo(v);else delete x.wo;put(x)}closePicker();if(SH.kind)renderSheet();break}
  case'pkclose':closePicker();break;
  case'pkdone':{const x=S.items[PK.id];if(x)toggle(x);closePicker();if(SH.kind)renderSheet();break}
  case'syncnow':sync();break;
@@ -474,7 +513,7 @@ document.addEventListener('submit',e=>{
  if(k==='sub'){put({id:rid(),t:'sub',p:SH.id,title:t,done:false,day:'',c},1);renderSheet();const i=$('#shp form[data-form=sub] input');if(i)i.focus();return}
  const base={id:rid(),title:t,done:false,c};
  if(k==='task'){const lid=U.tab==='woche'?'inbox':U.list;base.o=Math.min(0,...live('task').filter(t=>t.l===lid&&!t.done).map(ok))-1}
- if(k==='task')Object.assign(base,{t:'task',l:U.tab==='woche'?'inbox':U.list,due:f.elements.due?f.elements.due.value:'',pr:0,day:''});
+ if(k==='task')Object.assign(base,{t:'task',l:U.tab==='woche'?'inbox':U.list,due:f.elements.due?f.elements.due.value:'',pr:0,day:'',rep:!!(f.elements.rep&&f.elements.rep.checked)});
  if(k==='project')Object.assign(base,{t:'project',s:'offen',note:''});
  if(k==='goal')Object.assign(base,{t:'goal',d:f.elements.d?f.elements.d.value:''});
  if(f.closest('#shp')){put(base,1);closeSheet();return}
@@ -494,10 +533,15 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS[h]&&h!
 
 /* ---------- Drag and Drop (Maus und Touch) ---------- */
 let press=null,drag=null,raf=0;
-function dStart(el,x,y){const r=el.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';document.body.append(g);el.classList.add('lift');drag={id:el.dataset.id,el,g,dx:x-r.left,dy:y-r.top,x,y,over:null,sort:el.parentElement.classList.contains('sortable')?el.parentElement:null};try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}dMove(x,y);raf=requestAnimationFrame(auto)}
+function dStart(el,x,y){const r=el.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';document.body.append(g);el.classList.add('lift');drag={id:el.dataset.id,el,g,dx:x-r.left,dy:y-r.top,x,y,over:null,sort:el.parentElement.classList.contains('sortable')?el.parentElement:null,tpl:el.hasAttribute('data-tpl')};
+ if(!drag.sort){const ph=document.createElement('div');ph.className='ph';ph.style.height=r.height+'px';drag.ph=ph}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}dMove(x,y);raf=requestAnimationFrame(auto)}
 function dMove(x,y){drag.x=x;drag.y=y;drag.g.style.transform=`translate(${x-drag.dx}px,${y-drag.dy}px)`;
  if(drag.sort){const c=drag.sort;let ref=null;for(const r of c.children){if(r===drag.el)continue;const b=r.getBoundingClientRect();if(y<b.top+b.height/2){ref=r;break}}if(ref!==drag.el.nextElementSibling||(!ref&&c.lastElementChild!==drag.el))c.insertBefore(drag.el,ref);return}
- const h=document.elementFromPoint(x,y);const t=h&&h.closest('[data-day]');if(t!==drag.over){if(drag.over)drag.over.classList.remove('over');if(t)t.classList.add('over');drag.over=t}}
+ const h=document.elementFromPoint(x,y);const t=h&&h.closest('[data-day]');if(t!==drag.over){if(drag.over)drag.over.classList.remove('over');if(t)t.classList.add('over');drag.over=t}
+ const c=t&&t.dataset.day&&t.querySelector('.dyi');
+ if(c){let ref=null;for(const r of c.children){if(r===drag.ph||r===drag.el)continue;const b=r.getBoundingClientRect();if(y<b.top+b.height/2){ref=r;break}}
+  if(drag.ph.parentElement!==c||drag.ph.nextElementSibling!==ref)c.insertBefore(drag.ph,ref);if(!drag.tpl)drag.el.style.display='none'}
+ else{drag.ph.remove();drag.el.style.display=''}}
 function auto(){
  if(!drag)return;const bl=$('.bl');
  const top=(innerWidth<900&&bl?bl.getBoundingClientRect().bottom:$('header.top').offsetHeight)+50;
@@ -507,8 +551,19 @@ function auto(){
 function dEnd(){
  cancelAnimationFrame(raf);const d=drag;drag=null;d.g.remove();d.el.classList.remove('lift');
  if(d.sort){let ch=false;[...d.sort.children].forEach((r,i)=>{const it=S.items[r.dataset.id];if(it&&it.o!==i){it.o=i;put(it,1);ch=true}});needRender=false;render();return}
- if(d.over){d.over.classList.remove('over');const it=S.items[d.id],v=d.over.dataset.day;if(it&&(it.day||'')!==v){it.day=v;put(it);return}}
- if(needRender){needRender=false}render()}
+ if(d.over)d.over.classList.remove('over');
+ const c=d.ph.parentElement;d.el.style.display='';needRender=false;
+ if(c){const day=c.closest('[data-day]').dataset.day,order=[...c.children].filter(r=>r!==d.el).map(r=>r===d.ph?'#':r.dataset.id);d.ph.remove();dropDay(d.id,day,order);return}
+ const it=S.items[d.id];
+ if(it&&d.over&&d.over.dataset.day===''){if(it.t==='inst'){del(it);return}if(it.t==='task'&&!it.rep&&it.day){it.day='';delete it.wo;put(it);return}}
+ render()}
+function dropDay(id,day,order){
+ const it=S.items[id];if(!it){render();return}let tid=id;
+ if(it.t==='task'&&it.rep){const ex=insts(id).find(x=>x.day===day);tid=ex?ex.id:addInst(id,day).id}
+ else if(it.t==='inst'&&it.day!==day){if(insts(it.r).some(x=>x.day===day&&x.id!==it.id)){toast('An diesem Tag schon eingeplant');render();return}it.day=day;put(it,1)}
+ else if(it.t==='task'&&it.day!==day){it.day=day;put(it,1)}
+ order.filter(x=>x!==tid).map(x=>x==='#'?tid:x).forEach((x,i)=>{const o=S.items[x];if(o&&o.wo!==i){o.wo=i;put(o,1)}});
+ render()}
 document.addEventListener('touchstart',e=>{const el=e.target.closest('[data-drag]');if(!el||e.target.closest('.cb')||e.touches.length>1)return;const t=e.touches[0];press={el,x:t.clientX,y:t.clientY};press.tm=setTimeout(()=>{if(press){dStart(press.el,press.x,press.y);press=null}},300)},{passive:true});
 document.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();dMove(t.clientX,t.clientY)}else if(press&&Math.hypot(t.clientX-press.x,t.clientY-press.y)>10){clearTimeout(press.tm);press=null}},{passive:false});
 document.addEventListener('touchend',e=>{if(press){clearTimeout(press.tm);press=null}if(drag){e.preventDefault();dEnd()}},{passive:false});
